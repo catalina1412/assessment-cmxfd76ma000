@@ -41,7 +41,8 @@ export async function buildCycleSummary(
 
   const deadlineUtc = getDeadlineInstant(cycle.deadlineLocal, cycle.tenant);
   const diffMs = deadlineUtc.getTime() - now.getTime();
-  const remainingHours = diffMs > 0 ? Math.floor(diffMs / (1000 * 60 * 60)) : 0;
+  // Se redondea hacia arriba: mientras el ciclo reciba envios, nunca muestra 0.
+  const remainingHours = diffMs > 0 ? Math.ceil(diffMs / (1000 * 60 * 60)) : 0;
 
   return {
     cycleId: cycle.id,
