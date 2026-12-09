@@ -25,7 +25,7 @@ No está verificado que el proceso en Ruby convirtiera según la zona horaria.
 
 ## Efecto del parche por país
 
-Todos pasan a cerrar a la hora local configurada. Para un plazo de las 23:59:
+Los países incluidos pasan a cerrar a la hora local configurada. España queda excluida. Para un plazo de las 23:59:
 
 | País | Antes del parche cerraba a las | Efecto del parche | ¿Avisar al cliente? |
 |---|---|---|---|
@@ -33,8 +33,8 @@ Todos pasan a cerrar a la hora local configurada. Para un plazo de las 23:59:
 | Colombia y Perú | 18:59 | Gana 5 horas | No |
 | Argentina y Brasil | 20:59 | Gana 3 horas | No |
 | Chile | 20:59 (19:59 en invierno) | Gana 3 horas (4 en invierno) | No por el cambio de horario |
-| **España** | 00:59 (01:59 en verano) del día siguiente | **Pierde 1 hora (2 en verano)** | **Por revisar (riesgo 4)** |
-| **Reino Unido** | 23:59 (00:59 en verano) | Sin cambio en invierno; **pierde 1 hora en verano** | **Por revisar (riesgo 4)** |
+| **España** | 00:59 (01:59 en verano) del día siguiente | **Excluida: sigue igual** | **Por revisar (riesgo 4)** |
+| **Reino Unido** | 23:59 (00:59 en verano) | Sin cambio en invierno; **pierde 1 hora en verano** | **Por revisar antes del 29 de marzo (riesgo 4)** |
 | Fuera de la lista y sin zona propia | 23:59 UTC | Sin cambio; sigue usando UTC | No |
 
 Horas de México, Colombia, Perú, Argentina, Brasil y Chile según la zona principal de cada país.
@@ -42,15 +42,15 @@ Horas de México, Colombia, Perú, Argentina, Brasil y Chile según la zona prin
 ## Definiciones de producto y operación acordadas
 
 1. **Encuestas que no pudieron enviarse:** Operaciones se hace cargo. Quedan fuera del alcance del parche, que no reabre ciclos.
-2. **Clientes cuyo cierre era más tarde que el configurado:** es un riesgo que se revisará después con Operaciones (riesgo 4).
+2. **Clientes cuyo cierre era más tarde que el configurado:** España queda excluida del parche hasta revisarlo con Operaciones (riesgo 4).
 
 ## Tipos de clientes corporativos
 
 | Tipo de cliente | Definición |
 |---|---|
 | Hora local detrás de UTC (América) | Ganan tiempo; sus encuestas pendientes las gestiona Operaciones |
-| Hora local delante de UTC (España; Reino Unido en verano) | Riesgo a revisar con Operaciones (riesgo 4) |
-| Con zona horaria propia configurada | Manda su zona; si queda delante de UTC, aplica el riesgo 4 |
+| Hora local delante de UTC | España: excluida por ahora. Reino Unido: cambia en verano (riesgo 4) |
+| Con zona horaria propia configurada | Manda su zona, salvo en cuentas de España, excluidas por ahora |
 | Con personas en varias zonas | Por confirmar. Propuesta: un solo plazo, el de la zona de la organización |
 | País fuera de la lista y sin zona propia | Por confirmar. Propuesta: configurar su zona propia |
 
@@ -61,7 +61,7 @@ Horas de México, Colombia, Perú, Argentina, Brasil y Chile según la zona prin
 | 1 | Alto | El parche no se publica antes del primer cierre erróneo y América cierra antes de tiempo | Publicar a tiempo; si no, extender a mano esos plazos | Antes de publicar |
 | 2 | Alto | Producción difiere del repositorio (otro servicio o fechas guardadas con `Z`) y la falla sigue | Tecnología confirma el servicio y revisa registros reales | Antes de publicar |
 | 3 | Alto | Las interfaces de envío y cierre aceptan una hora enviada por quien llama (`referenceTime`): permite saltarse el plazo o forzar cierres | Usar siempre el reloj del servidor | Siguiente cambio |
-| 4 | Medio | España cierra 1 hora antes que con la falla (2 en verano); Reino Unido, 1 hora antes en verano. Los clientes podrían no saberlo | Revisar con Operaciones si se les avisa | Después |
+| 4 | Medio | España queda excluida y sigue cerrando 1 hora después del plazo (2 en verano). Reino Unido sí cambia: 1 hora antes desde el 29 de marzo | Revisar con Operaciones cuándo incluir España y si se avisa a los clientes | Después |
 | 5 | Medio | No hay interruptor para apagar el cambio | Tener lista la reversión del Pull Request | Al publicar |
 | 6 | Medio | GitHub no corre pruebas automáticas; 3 de 7 fallaban antes del parche | Correr las pruebas antes de aprobar e impedir publicar con fallas | Antes de publicar |
 | 7 | Medio | País fuera de la lista, varias zonas sin zona propia o zona mal configurada: cierre a destiempo | Validar país y zona al registrar organizaciones | Prevención |

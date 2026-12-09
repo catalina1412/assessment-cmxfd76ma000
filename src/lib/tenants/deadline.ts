@@ -3,6 +3,12 @@ import { getCountryDefaultTimezone } from './countryConfig';
 
 const HOUR_MS = 60 * 60 * 1000;
 
+/**
+ * Paises que siguen con el calculo anterior (plazo leido como UTC) hasta revisarlos
+ * con Operaciones. Para incluir un pais en la correccion, quitarlo de esta lista.
+ */
+const EXCLUDED_COUNTRIES = new Set(['ES']);
+
 type TenantZone = Pick<Tenant, 'countryCode' | 'customTimezone'>;
 
 function isValidTimezone(timeZone: string): boolean {
@@ -55,6 +61,8 @@ export function getDeadlineInstant(deadlineLocal: string, tenant?: TenantZone): 
 
   const wall = new Date(`${deadlineLocal}Z`).getTime();
   if (Number.isNaN(wall)) return new Date(NaN);
+
+  if (EXCLUDED_COUNTRIES.has(tenant?.countryCode?.toUpperCase() ?? '')) return new Date(wall);
 
   const timeZone = resolveTenantTimezone(tenant);
   const candidates = [-24, 24].map((h) => wall - offsetAt(wall + h * HOUR_MS, timeZone));

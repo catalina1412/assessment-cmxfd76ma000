@@ -9,7 +9,6 @@ const CASES = [
   { city: 'Bogota', countryCode: 'CO', deadlineUtc: '2026-03-06T04:59:00Z' },
   { city: 'Lima', countryCode: 'PE', deadlineUtc: '2026-03-06T04:59:00Z' },
   { city: 'Buenos Aires', countryCode: 'AR', deadlineUtc: '2026-03-06T02:59:00Z' },
-  { city: 'Madrid', countryCode: 'ES', deadlineUtc: '2026-03-05T22:59:00Z' },
 ];
 
 const submit = (at: Date) =>
@@ -38,5 +37,28 @@ describe.each(CASES)('local deadline in $city', ({ city, countryCode, deadlineUt
     expect((await buildCycleSummary('c', atDeadline)).remainingHours).toBe(0);
     await expect(submit(atDeadline)).rejects.toThrow('CYCLE_EXPIRED');
     expect(await evaluateDueCycles(atDeadline)).toHaveLength(1);
+  });
+});
+
+// Espana queda fuera del parche: mantiene el cierre anterior (23:59 UTC, 00:59 en Madrid).
+describe('Spain, excluded from the fix', () => {
+  beforeEach(async () => {
+    prisma.$reset();
+    await prisma.tenant.create({ data: { id: 't', name: 'Madrid', countryCode: 'ES', customTimezone: null } });
+    await prisma.evaluationCycle.create({
+      data: { id: 'c', tenantId: 't', title: 'Madrid', status: 'OPEN', deadlineLocal: '2026-03-05T23:59:00' },
+    });
+  });
+
+  it('still accepts submissions after 23:59 in Madrid', async () => {
+    const madrid0030 = new Date('2026-03-05T23:30:00Z');
+    expect(await evaluateDueCycles(madrid0030)).toHaveLength(0);
+    await expect(submit(madrid0030)).resolves.toBeDefined();
+  });
+
+  it('closes at 23:59 UTC, as before', async () => {
+    const previousDeadline = new Date('2026-03-05T23:59:00Z');
+    await expect(submit(previousDeadline)).rejects.toThrow('CYCLE_EXPIRED');
+    expect(await evaluateDueCycles(previousDeadline)).toHaveLength(1);
   });
 });
