@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db/prisma';
-import { COUNTRY_DEFAULT_TIMEZONES } from '@/lib/tenants/countryConfig';
+import { resolveTenantTimezone } from '@/lib/tenants/deadline';
 
 export default async function CyclesPage() {
   const cycles = await prisma.evaluationCycle.findMany({
@@ -35,8 +35,7 @@ export default async function CyclesPage() {
               </tr>
             ) : (
               cycles.map((cycle) => {
-                const tz = cycle.tenant?.customTimezone ||
-                  (cycle.tenant?.countryCode ? COUNTRY_DEFAULT_TIMEZONES[cycle.tenant.countryCode] : 'UTC') || 'UTC';
+                const tz = resolveTenantTimezone(cycle.tenant);
                 return (
                   <tr key={cycle.id}>
                     <td className="px-6 py-4 font-medium text-gray-900">{cycle.tenant?.name || 'N/A'}</td>
