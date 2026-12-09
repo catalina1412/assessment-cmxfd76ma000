@@ -1,8 +1,30 @@
 # Nota técnica: cierres anticipados de ciclos de evaluación
 
-## Resumen
+## Diagnóstico
 
-Los ciclos de evaluación cerraban, rechazaban envíos y mostraban 0 horas antes del plazo. La causa es que la fecha límite local se leía como hora UTC. El día de la corrección vencían 23 procesos en Bogotá, Lima, Buenos Aires y Madrid (cerca de 19.400 colaboradores).
+**El sistema leía la fecha límite local de cada organización como si fuera hora UTC.** Por eso, al oeste de UTC los ciclos cerraban antes del plazo y al este cerraban después.
+
+| Pregunta | Respuesta |
+|---|---|
+| Qué pasaba | El ciclo se cerraba, rechazaba envíos y mostraba 0 horas fuera de la hora fijada |
+| Causa técnica | El código agregaba una `Z` (UTC) a la fecha local e ignoraba la zona de la organización |
+| Dónde estaba | La misma línea en tres lugares: cierre automático, validación de envíos y contador |
+| Desde cuándo | Martes 24 de febrero, al apagar el proceso en Ruby y pasar todo al servicio en Node.js (según el equipo) |
+| Por qué no se notó antes | Esa semana solo vencieron lotes en Londres, donde la hora local coincidía con UTC |
+| A quién afectaba | Organizaciones cuya hora local difiere de UTC |
+| Riesgo del día de la corrección | 23 procesos en Bogotá, Lima, Buenos Aires y Madrid (cerca de 19.400 colaboradores) |
+
+| Zona (marzo) | Efecto con plazo 23:59 local |
+|---|---|
+| México (UTC-6) | Cerraba a las 17:59 |
+| Colombia y Perú (UTC-5) | Cerraba a las 18:59 |
+| Chile y Argentina (UTC-3) | Cerraba a las 20:59 |
+| Reino Unido (UTC+0) | Correcto |
+| España (UTC+1) | Cerraba a las 00:59 del día siguiente |
+
+**Sin verificar:** que el proceso en Ruby sí convertía según la zona horaria, y si ambos sistemas se compararon antes del cambio. El repositorio no contiene esa información.
+
+**Señal para prevenir:** 3 de las 7 pruebas del repositorio fallaban por este error antes del parche. Conviene impedir publicaciones con pruebas fallando.
 
 ## Casos afectados en México y Chile
 
@@ -26,24 +48,6 @@ Las 18 organizaciones británicas que vencieron el 28 de febrero no tuvieron rec
 - **Problema adicional encontrado:** redondeaba hacia abajo y mostraba 0 durante la última hora, con el ciclo todavía abierto.
 - **Corrección:** usa el plazo en la zona de la organización y redondea hacia arriba.
 - **Verificación:** pruebas automáticas para Chile, Colombia, Perú, Argentina y España.
-
-## Causa raíz
-
-La fecha límite se guarda en la hora local de la organización, pero el código le agregaba una `Z` y la leía como UTC. La zona horaria de la organización no se usaba. La misma línea estaba repetida en el cierre automático, la validación de envíos y el contador.
-
-| Zona (marzo) | Efecto con plazo 23:59 local |
-|---|---|
-| México (UTC-6) | Cerraba a las 17:59 |
-| Colombia y Perú (UTC-5) | Cerraba a las 18:59 |
-| Chile y Argentina (UTC-3) | Cerraba a las 20:59 |
-| Reino Unido (UTC+0) | Correcto |
-| España (UTC+1) | Cerraba a las 00:59 del día siguiente |
-
-## Cuándo y por qué comenzó
-
-Según el equipo, el martes 24 de febrero se apagó el proceso en Ruby y toda la ejecución pasó al servicio en Node.js. No se notó esa semana porque solo vencieron lotes en Londres, donde la hora local coincidía con UTC.
-
-No se pudo verificar en el repositorio que el proceso en Ruby sí convertía según la zona horaria.
 
 ## Priorización
 
