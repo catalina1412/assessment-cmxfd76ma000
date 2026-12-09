@@ -4,6 +4,29 @@
 
 Los ciclos de evaluación cerraban, rechazaban envíos y mostraban 0 horas antes del plazo. La causa es que la fecha límite local se leía como hora UTC. El día de la corrección vencían 23 procesos en Bogotá, Lima, Buenos Aires y Madrid (cerca de 19.400 colaboradores).
 
+## Casos afectados en México y Chile
+
+Entre las dos cuentas con cifras quedaron 496 formularios pendientes.
+
+| Cuenta | Plazo local | Cerró o rechazó | Impacto reportado |
+|---|---|---|---|
+| Grupo Textil Bajío (México) | 3 de marzo, 23:59 | 17:59 (6 horas antes) | 312 cuestionarios incompletos |
+| Minera Andina Sur (Chile) | 4 de marzo, 23:59 | 20:59 (3 horas antes) | 184 revisiones de jefatura sin enviar |
+| Dos cuentas mexicanas (#42) | Día de vencimiento, 23:59 | Rechazo a las 19:15 | Sin cifra reportada |
+
+Las 18 organizaciones británicas que vencieron el 28 de febrero no tuvieron reclamos.
+
+## Problemas reportados: #42 y #45
+
+**#42, envíos rechazados:** el envío devolvía `409 CYCLE_EXPIRED` con el panel en `OPEN`. La validación de envíos rechaza por fecha, sin esperar a que el cierre automático cambie el estado.
+
+**#45, contador en 0:** administradoras de RR.HH. de Minera Andina Sur vieron 0 horas restantes cerca de las 21:00, tres horas antes del plazo. Esto generó dudas sobre si el proceso seguía recibiendo respuestas.
+
+- **Causa:** el contador leía el plazo local como UTC, igual que el cierre y los envíos.
+- **Problema adicional encontrado:** redondeaba hacia abajo y mostraba 0 durante la última hora, con el ciclo todavía abierto.
+- **Corrección:** usa el plazo en la zona de la organización y redondea hacia arriba.
+- **Verificación:** pruebas automáticas para Chile, Colombia, Perú, Argentina y España.
+
 ## Causa raíz
 
 La fecha límite se guarda en la hora local de la organización, pero el código le agregaba una `Z` y la leía como UTC. La zona horaria de la organización no se usaba. La misma línea estaba repetida en el cierre automático, la validación de envíos y el contador.
@@ -15,8 +38,6 @@ La fecha límite se guarda en la hora local de la organización, pero el código
 | Chile y Argentina (UTC-3) | Cerraba a las 20:59 |
 | Reino Unido (UTC+0) | Correcto |
 | España (UTC+1) | Cerraba a las 00:59 del día siguiente |
-
-En el #42 el panel seguía en `OPEN` porque la validación de envíos rechaza por fecha, sin esperar a que el cierre automático cambie el estado.
 
 ## Cuándo y por qué comenzó
 
